@@ -610,6 +610,10 @@ void ReanimatedModuleProxy::setShouldAnimateExiting(jsi::Runtime &, Tag viewTag,
   layoutAnimationsManager_->setShouldAnimateExiting(viewTag, shouldAnimate);
 }
 
+void ReanimatedModuleProxy::clearShouldAnimateExiting(jsi::Runtime &, Tag viewTag) {
+  layoutAnimationsManager_->clearShouldAnimateExiting(viewTag);
+}
+
 bool ReanimatedModuleProxy::isAnyHandlerWaitingForEvent(const std::string &eventName, const int emitterReactTag) {
   return eventHandlerRegistry_->isAnyHandlerWaitingForEvent(eventName, emitterReactTag);
 }
@@ -1629,6 +1633,10 @@ jsi::Object ReanimatedModuleProxy::toOptimizedObject(jsi::Runtime &rt) {
       [](jsi::Runtime &rt, ReanimatedModuleProxy &self, Tag viewTag, bool shouldAnimate) {
         self.setShouldAnimateExiting(rt, viewTag, shouldAnimate);
       });
+
+  methods.addMethod("clearShouldAnimateExitingForTag", [](jsi::Runtime &rt, ReanimatedModuleProxy &self, Tag viewTag) {
+    self.clearShouldAnimateExiting(rt, viewTag);
+  });
 
   methods.addMethod(
       "setViewStyle", [](jsi::Runtime &rt, ReanimatedModuleProxy &self, Tag viewTag, const jsi::Value &style) {

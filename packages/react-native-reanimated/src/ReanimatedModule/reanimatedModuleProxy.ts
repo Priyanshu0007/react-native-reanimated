@@ -63,6 +63,8 @@ export interface ReanimatedModuleProxy {
 
   setShouldAnimateExitingForTag(viewTag: number, shouldAnimate: boolean): void;
 
+  clearShouldAnimateExitingForTag(viewTag: number): void;
+
   setViewStyle(viewTag: number, style: StyleProps): void;
 
   /** Registers the single handler receiving every CSS event batch. */

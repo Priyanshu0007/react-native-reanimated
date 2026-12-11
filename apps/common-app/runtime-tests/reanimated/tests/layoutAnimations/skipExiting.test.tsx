@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { StrictMode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
   FadeOut,
@@ -212,6 +212,42 @@ describe('LayoutAnimationConfig skipExiting', () => {
     await render(<ChildOfMountedConfig show={false} />);
 
     await expectExitingAnimationToRun(tag, Tracker.First);
+  });
+
+  // StrictMode calls componentWillUnmount and componentDidMount again right
+  // after the first mount, which must not leave the child marked.
+  test('runs the exiting animation of a child removed while LayoutAnimationConfig stays mounted under StrictMode', async () => {
+    await render(
+      <StrictMode>
+        <ChildOfMountedConfig show />
+      </StrictMode>
+    );
+    const tag = await getMountedTag(FIRST);
+
+    await render(
+      <StrictMode>
+        <ChildOfMountedConfig show={false} />
+      </StrictMode>
+    );
+
+    await expectExitingAnimationToRun(tag, Tracker.First);
+  });
+
+  test('removes a child at once when skipExiting is set under StrictMode', async () => {
+    await render(
+      <StrictMode>
+        <SingleChild show skipExiting />
+      </StrictMode>
+    );
+    const tag = await getMountedTag(FIRST);
+
+    await render(
+      <StrictMode>
+        <SingleChild show={false} skipExiting />
+      </StrictMode>
+    );
+
+    await expectExitingAnimationToBeSkipped([tag], [Tracker.First]);
   });
 });
 

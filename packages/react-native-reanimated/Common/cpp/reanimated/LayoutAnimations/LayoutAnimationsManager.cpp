@@ -77,6 +77,11 @@ void LayoutAnimationsManager::setShouldAnimateExiting(const int tag, const bool 
   shouldAnimateExitingForTag_[tag] = value;
 }
 
+void LayoutAnimationsManager::clearShouldAnimateExiting(const int tag) {
+  auto lock = std::unique_lock<std::recursive_mutex>(animationsMutex_);
+  shouldAnimateExitingForTag_.erase(tag);
+}
+
 bool LayoutAnimationsManager::shouldAnimateExiting(const int tag, const bool shouldAnimate) {
   auto lock = std::unique_lock<std::recursive_mutex>(animationsMutex_);
   return shouldAnimateExitingForTag_.contains(tag) ? shouldAnimateExitingForTag_[tag] : shouldAnimate;

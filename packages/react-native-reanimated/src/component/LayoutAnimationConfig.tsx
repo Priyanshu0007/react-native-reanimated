@@ -11,7 +11,10 @@ import {
   useRef,
 } from 'react';
 
-import { setShouldAnimateExitingForTag } from '../core';
+import {
+  clearShouldAnimateExitingForTag,
+  setShouldAnimateExitingForTag,
+} from '../core';
 import type { InstanceWithViewTag } from '../createAnimatedComponent/getViewInfo';
 import { getViewTagFromInstance } from '../createAnimatedComponent/getViewInfo';
 import { findNodeHandle } from '../platformFunctions/findNodeHandle';
@@ -47,6 +50,9 @@ function SkipEntering(props: { shouldSkip: boolean; children: ReactNode }) {
 // we don't know if the wrapper is going to be unmounted or not.
 // That's why we need to pass the skipExiting flag to the native side
 // when the wrapper is unmounted to prevent the animation.
+// React can call `componentWillUnmount` and then `componentDidMount` again
+// without removing anything (StrictMode, `<Activity>`), so a wrapper that
+// mounts again clears the mark it left.
 // Since `ReactNode` can be a list of nodes, we wrap every child with our wrapper
 // so we are able to access its tag with `findNodeHandle`.
 /**
@@ -60,6 +66,7 @@ function SkipEntering(props: { shouldSkip: boolean; children: ReactNode }) {
  */
 export class LayoutAnimationConfig extends Component<LayoutAnimationConfigProps> {
   _childInstance: InstanceWithViewTag | null = null;
+  _markedViewTag: number | null = null;
   _mergedRef?: RefCallback<InstanceWithViewTag>;
   _mergedRefSource?: Ref<InstanceWithViewTag>;
 
@@ -109,7 +116,15 @@ export class LayoutAnimationConfig extends Component<LayoutAnimationConfigProps>
         getViewTagFromInstance(this._childInstance) ?? findNodeHandle(this);
       if (tag) {
         setShouldAnimateExitingForTag(tag, !this.props.skipExiting);
+        this._markedViewTag = tag;
       }
+    }
+  }
+
+  componentDidMount(): void {
+    if (this._markedViewTag !== null) {
+      clearShouldAnimateExitingForTag(this._markedViewTag);
+      this._markedViewTag = null;
     }
   }
 

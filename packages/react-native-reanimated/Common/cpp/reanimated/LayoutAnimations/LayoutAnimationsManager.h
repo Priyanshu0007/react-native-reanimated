@@ -116,6 +116,7 @@ class LayoutAnimationsManager {
   void configureAnimationBatch(const std::vector<LayoutAnimationConfig> &layoutAnimationsBatch);
   std::unique_lock<std::recursive_mutex> lockAndFlushConfigUpdates();
   void setShouldAnimateExiting(const int tag, const bool value);
+  void clearShouldAnimateExiting(const int tag);
   bool shouldAnimateExiting(const int tag, const bool shouldAnimate);
   std::shared_ptr<Serializable> getLayoutAnimationConfig(const int tag, const LayoutAnimationType type);
   bool hasLayoutAnimationConfigs(const LayoutAnimationType type);

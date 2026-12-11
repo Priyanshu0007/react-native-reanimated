@@ -18,6 +18,7 @@ import {
 import { ReanimatedModule } from './ReanimatedModule';
 
 export {
+  clearShouldAnimateExitingForTag,
   configureLayoutAnimationBatch,
   enableLayoutAnimations,
   initializeSensor,

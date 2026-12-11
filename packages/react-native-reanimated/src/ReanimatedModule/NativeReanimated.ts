@@ -152,6 +152,10 @@ See https://docs.swmansion.com/react-native-reanimated/docs/guides/troubleshooti
     );
   }
 
+  clearShouldAnimateExitingForTag(viewTag: number) {
+    this.#reanimatedModuleProxy.clearShouldAnimateExitingForTag(viewTag);
+  }
+
   getStaticFeatureFlag(name: string): boolean {
     return this.#reanimatedModuleProxy.getStaticFeatureFlag(name);
   }

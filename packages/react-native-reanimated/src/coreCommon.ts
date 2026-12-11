@@ -123,3 +123,11 @@ export function setShouldAnimateExitingForTag(
     shouldAnimate
   );
 }
+
+/**
+ * Removes the mark that `setShouldAnimateExitingForTag` left for the view, so
+ * its exiting animation runs or is skipped as if it had never been marked.
+ */
+export function clearShouldAnimateExitingForTag(viewTag: number | HTMLElement) {
+  ReanimatedModule.clearShouldAnimateExitingForTag(viewTag as number);
+}

@@ -53,6 +53,10 @@ class JSReanimated implements IReanimatedModule {
     // no-op
   }
 
+  clearShouldAnimateExitingForTag() {
+    // no-op
+  }
+
   isSensorAvailable(sensorType: SensorType): boolean {
     // the window object is unavailable when building the server portion of a site that uses SSG
     return IS_WINDOW_AVAILABLE && this.getSensorName(sensorType) in window;

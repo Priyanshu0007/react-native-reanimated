@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react-native';
 import type { ReactNode, Ref } from 'react';
-import { useImperativeHandle } from 'react';
+import { StrictMode, useImperativeHandle } from 'react';
 import { View } from 'react-native';
 
 import { LayoutAnimationConfig } from '../src';
@@ -12,6 +12,7 @@ jest.mock('../src/platformFunctions/findNodeHandle', () => ({
 jest.mock('../src/core', () => ({
   ...jest.requireActual('../src/core'),
   setShouldAnimateExitingForTag: jest.fn(),
+  clearShouldAnimateExitingForTag: jest.fn(),
 }));
 
 const { findNodeHandle }: { findNodeHandle: jest.Mock } = jest.requireMock(
@@ -20,8 +21,10 @@ const { findNodeHandle }: { findNodeHandle: jest.Mock } = jest.requireMock(
 
 const {
   setShouldAnimateExitingForTag,
+  clearShouldAnimateExitingForTag,
 }: {
   setShouldAnimateExitingForTag: jest.Mock;
+  clearShouldAnimateExitingForTag: jest.Mock;
 } = jest.requireMock('../src/core');
 
 // React Native components render as class wrappers under the jest preset, so
@@ -151,5 +154,113 @@ describe('LayoutAnimationConfig view tag resolution', () => {
 
     expect(findNodeHandle).not.toHaveBeenCalled();
     expect(setShouldAnimateExitingForTag).toHaveBeenCalledWith(42, false);
+  });
+});
+
+describe('LayoutAnimationConfig skipExiting under StrictMode', () => {
+  // Mirrors `shouldAnimateExitingForTag_` in the native LayoutAnimationsManager,
+  // which keeps a mark until the view's exit is taken or the mark is cleared.
+  const nativeMarks = new Map<number, boolean>();
+
+  beforeEach(() => {
+    nativeMarks.clear();
+    findNodeHandle.mockClear();
+    setShouldAnimateExitingForTag
+      .mockClear()
+      .mockImplementation((tag: number, shouldAnimate: boolean) => {
+        nativeMarks.set(tag, shouldAnimate);
+      });
+    clearShouldAnimateExitingForTag
+      .mockClear()
+      .mockImplementation((tag: number) => {
+        nativeMarks.delete(tag);
+      });
+  });
+
+  afterAll(() => {
+    setShouldAnimateExitingForTag.mockReset();
+    clearShouldAnimateExitingForTag.mockReset();
+  });
+
+  test('mounting marks no child', () => {
+    render(
+      <StrictMode>
+        <LayoutAnimationConfig skipExiting>
+          <ForwardsHostInstance />
+        </LayoutAnimationConfig>
+      </StrictMode>
+    );
+
+    expect(nativeMarks).toEqual(new Map());
+  });
+
+  test('mounting marks none of multiple children', () => {
+    render(
+      <StrictMode>
+        <LayoutAnimationConfig skipExiting>
+          <ForwardsHostInstance tag={42} />
+          <ForwardsHostInstance tag={43} />
+        </LayoutAnimationConfig>
+      </StrictMode>
+    );
+
+    expect(nativeMarks).toEqual(new Map());
+  });
+
+  test('a child removed while the config stays mounted keeps no mark', () => {
+    const { rerender } = render(
+      <StrictMode>
+        <LayoutAnimationConfig skipExiting>
+          <ForwardsHostInstance />
+        </LayoutAnimationConfig>
+      </StrictMode>
+    );
+
+    rerender(
+      <StrictMode>
+        <LayoutAnimationConfig skipExiting>{false}</LayoutAnimationConfig>
+      </StrictMode>
+    );
+
+    expect(nativeMarks).toEqual(new Map());
+  });
+
+  test('unmounting the config still marks its child', () => {
+    const { unmount } = render(
+      <StrictMode>
+        <LayoutAnimationConfig skipExiting>
+          <ForwardsHostInstance />
+        </LayoutAnimationConfig>
+      </StrictMode>
+    );
+
+    unmount();
+
+    expect(nativeMarks).toEqual(new Map([[42, false]]));
+  });
+
+  test('unmounting a skipExiting={false} config still marks its child', () => {
+    const { unmount } = render(
+      <StrictMode>
+        <LayoutAnimationConfig skipExiting={false}>
+          <ForwardsHostInstance />
+        </LayoutAnimationConfig>
+      </StrictMode>
+    );
+
+    unmount();
+
+    expect(nativeMarks).toEqual(new Map([[42, true]]));
+  });
+
+  test('mounting outside StrictMode clears nothing', () => {
+    render(
+      <LayoutAnimationConfig skipExiting>
+        <ForwardsHostInstance />
+      </LayoutAnimationConfig>
+    );
+
+    expect(setShouldAnimateExitingForTag).not.toHaveBeenCalled();
+    expect(clearShouldAnimateExitingForTag).not.toHaveBeenCalled();
   });
 });
